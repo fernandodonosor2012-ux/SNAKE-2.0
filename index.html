@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Snake - TT Carvist Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: #162415;
+      color: #eef7ed;
+      font-family: Arial, Helvetica, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+      overscroll-behavior: none;
+    }
+
+    .hud {
+      width: 100%;
+      max-width: 612px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #213620;
+      padding: 12px 20px;
+      border-radius: 12px 12px 0 0;
+      border: 2px solid #2f4d2e;
+      border-bottom: none;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .stat {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .stat span {
+      color: #60a5fa;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 612px;
+      aspect-ratio: 612 / 540;
+      border: 4px solid #2f4d2e;
+      border-radius: 0 0 12px 12px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      background: #3d7a37;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Superposiciones sobre el tablero vivo */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 24, 12, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* Título superior en TT Carvist */
+    .carvist-title {
+      font-family: 'TT Carvist', 'Oswald', sans-serif;
+      font-weight: 700;
+      font-size: clamp(3rem, 10vw, 4.6rem);
+      line-height: 0.95;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 24px rgba(96, 165, 250, 0.4);
+      margin-bottom: 34px;
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 240px;
+      max-width: 100%;
+    }
+
+    .arial-btn {
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      padding: 13px 24px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease, background 0.14s ease;
+    }
+
+    .arial-btn:hover {
+      filter: brightness(1.12);
+      transform: translateY(-2px);
+    }
+
+    .arial-btn:active {
+      transform: translateY(1px);
+    }
+
+    .arial-btn.secondary {
+      background: linear-gradient(135deg, #2b4c29, #1f381e);
+      border-color: #4a7c47;
+    }
+
+    .arial-btn.back-btn {
+      margin-top: 10px;
+      padding: 9px 34px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    }
+
+    /* Casilla discreta Modo Admin en esquina inferior derecha */
+    .admin-box {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      z-index: 20;
+      opacity: 0.45;
+      transition: opacity 0.2s ease;
+    }
+
+    .admin-box:hover,
+    .admin-box:focus-within {
+      opacity: 1;
+    }
+
+    .admin-input {
+      width: 78px;
+      height: 22px;
+      background: rgba(16, 32, 16, 0.85);
+      border: 1px solid #487846;
+      border-radius: 5px;
+      color: #eef7ed;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      outline: none;
+      text-align: center;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .admin-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #4ade80;
+      display: none;
+    }
+
+    .admin-badge.active {
+      display: inline;
+    }
+
+    /* Panel de Personalización */
+    .custom-panel {
+      justify-content: space-between;
+      padding: 18px 24px;
+    }
+
+    .section-label {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #bfe0bd;
+      margin-bottom: 8px;
+    }
+
+    .maps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      width: 100%;
+    }
+
+    .map-card {
+      background: rgba(25, 45, 24, 0.92);
+      border: 2px solid #3c663a;
+      border-radius: 12px;
+      padding: 9px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .map-card svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .map-card:hover {
+      border-color: #6ab066;
+    }
+
+    .map-card.selected {
+      transform: translateY(-8px) scale(1.04);
+      border-color: #60a5fa;
+      background: rgba(34, 62, 33, 0.98);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55), 0 0 16px rgba(96, 165, 250, 0.5);
+    }
+
+    .map-card span {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .map-card small {
+      font-size: 0.74rem;
+      color: #a8cca6;
+    }
+
+    /* Carrusel horizontal de colores */
+    .colors-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .colors-scroller {
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 14px 8px 10px 8px;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      touch-action: pan-x;
+    }
+
+    .colors-scroller::-webkit-scrollbar {
+      display: none;
+    }
+
+    .color-chip {
+      position: relative;
+      flex: 0 0 auto;
+      width: 76px;
+      background: rgba(25, 45, 24, 0.92);
+      border: 2px solid #3c663a;
+      border-radius: 12px;
+      padding: 9px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .color-chip:hover:not(.locked) {
+      border-color: #6ab066;
+    }
+
+    .color-chip.selected {
+      transform: translateY(-8px) scale(1.06);
+      border-color: #ffffff;
+      background: rgba(38, 68, 37, 0.98);
+      box-shadow: 0 12px 22px rgba(0, 0, 0, 0.55), 0 0 15px rgba(255, 255, 255, 0.35);
+    }
+
+    .color-chip.locked {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .lock-badge {
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      font-size: 0.75rem;
+    }
+
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .color-chip span {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #eef7ed;
+      line-height: 1.15;
+    }
+
+    .slider-bar-wrap {
+      width: 85%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .color-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #284527;
+      border: 1px solid #487846;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .color-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 36px;
+      height: 14px;
+      border-radius: 999px;
+      background: #60a5fa;
+      border: 2px solid #ffffff;
+      cursor: grab;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .color-slider::-moz-range-thumb {
+      width: 36px;
+      height: 14px;
+      border-radius: 999px;
+      background: #60a5fa;
+      border: 2px solid #ffffff;
+      cursor: grab;
+    }
+
+    /* PANEL DE MISIONES */
+    .missions-panel {
+      justify-content: space-between;
+      padding: 16px 20px;
+    }
+
+    .missions-body {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .missions-scroller {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 4px 6px 8px 2px;
+      text-align: left;
+      scrollbar-width: none;
+      touch-action: pan-y;
+    }
+
+    .missions-scroller::-webkit-scrollbar {
+      display: none;
+    }
+
+    .mission-group-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #93c5fd;
+      margin-top: 6px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.25);
+    }
+
+    .mission-card {
+      background: rgba(24, 44, 23, 0.94);
+      border: 2px solid #3c663a;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 14px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .mission-card.completed {
+      border-color: #4ade80;
+      background: rgba(28, 56, 28, 0.96);
+    }
+
+    .mission-swatch-box {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 58px;
+      gap: 4px;
+    }
+
+    .mission-swatch {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .mission-color-name {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #eef7ed;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .mission-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .mission-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .diff-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .diff-facil { color: #4ade80; }
+    .diff-medio { color: #facc15; }
+    .diff-dificil { color: #f87171; }
+
+    .mission-count {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #dbeafe;
+    }
+
+    .mission-desc {
+      font-size: 0.82rem;
+      color: #d6ebd4;
+      line-height: 1.25;
+    }
+
+    .mission-progress-track {
+      width: 100%;
+      height: 8px;
+      background: #172b16;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #355c33;
+      margin-top: 2px;
+    }
+
+    .mission-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .mission-card.completed .mission-progress-fill {
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+    }
+
+    /* Barra deslizadora vertical para misiones */
+    .v-slider-wrap {
+      width: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .v-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 300px;
+      height: 8px;
+      transform: rotate(90deg);
+      border-radius: 999px;
+      background: #284527;
+      border: 1px solid #487846;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .v-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 14px;
+      border-radius: 999px;
+      background: #60a5fa;
+      border: 2px solid #ffffff;
+      cursor: grab;
+    }
+
+    .v-slider::-moz-range-thumb {
+      width: 34px;
+      height: 14px;
+      border-radius: 999px;
+      background: #60a5fa;
+      border: 2px solid #ffffff;
+      cursor: grab;
+    }
+
+    /* Notificación breve al desbloquear misión */
+    .unlock-toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-60px);
+      background: rgba(18, 38, 18, 0.95);
+      border: 2px solid #4ade80;
+      color: #ffffff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 30;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .unlock-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .overlay h2 {
+      font-family: 'TT Carvist', 'Oswald', sans-serif;
+      font-size: clamp(2rem, 7vw, 2.8rem);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+
+    .overlay p {
+      font-size: 1.05rem;
+      color: #cde3cb;
+      margin-bottom: 22px;
+    }
+
+    .controls-hint {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: #9ab898;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hud">
+    <div class="hud-left">
+      <div class="stat">Manzanas: <span id="score">0</span></div>
+      <div class="stat">Récord: <span id="record">0</span></div>
+    </div>
+    <div class="stat">Tamaño: <span id="length">3</span> / <span id="maxCells">255</span></div>
+  </div>
+
+  <div class="canvas-wrapper">
+    <canvas id="gameCanvas" width="612" height="540"></canvas>
+
+    <div id="unlockToast" class="unlock-toast">¡Nuevo color desbloqueado!</div>
+
+    <!-- MENÚ PRINCIPAL -->
+    <div id="startMenu" class="overlay visible">
+      <h1 class="carvist-title">SNAKE</h1>
+      <div class="menu-buttons">
+        <button id="playBtn" class="arial-btn">Jugar</button>
+        <button id="customBtn" class="arial-btn secondary">Personalización</button>
+        <button id="missionsBtn" class="arial-btn secondary">Misiones</button>
+      </div>
+
+      <!-- Apartado discreto Modo Admin -->
+      <div class="admin-box">
+        <span id="adminBadge" class="admin-badge">ADMIN</span>
+        <input type="password" id="adminInput" class="admin-input" maxlength="8" placeholder="Código" title="Código Admin" />
+      </div>
+    </div>
+
+    <!-- APARTADO DE PERSONALIZACIÓN -->
+    <div id="customMenu" class="overlay custom-panel">
+      <div style="width: 100%;">
+        <div class="section-label">Tamaño del Mapa</div>
+        <div class="maps-grid" id="mapsGrid">
+          <!-- Mapa 1: Clásico 17x15 -->
+          <div class="map-card selected" data-map="normal">
+            <svg width="92" height="76" viewBox="0 0 92 76">
+              <rect x="2" y="2" width="88" height="72" rx="6" fill="#458b3d" stroke="#7bc973" stroke-width="2"/>
+              <path d="M2 20H90M2 38H90M2 56H90M24 2V74M46 2V74M68 2V74" stroke="#2d6127" stroke-width="1.5"/>
+              <rect x="14" y="34" width="22" height="8" rx="4" fill="#3b82f6"/>
+              <circle cx="72" cy="38" r="4.5" fill="#ef4444"/>
+            </svg>
+            <span>Clásico</span>
+            <small>17 × 15</small>
+          </div>
+
+          <!-- Mapa 2: Pequeño 10x9 -->
+          <div class="map-card" data-map="small">
+            <svg width="92" height="76" viewBox="0 0 92 76">
+              <rect x="6" y="4" width="80" height="68" rx="8" fill="#529e49" stroke="#a3e635" stroke-width="2.5"/>
+              <path d="M6 27H86M6 49H86M32 4V72M60 4V72" stroke="#316b2b" stroke-width="2.5"/>
+              <rect x="14" y="32" width="28" height="12" rx="6" fill="#3b82f6"/>
+              <circle cx="70" cy="38" r="6.5" fill="#ef4444"/>
+            </svg>
+            <span>Pequeño</span>
+            <small>10 × 9</small>
+          </div>
+
+          <!-- Mapa 3: Grande 24x21 -->
+          <div class="map-card" data-map="large">
+            <svg width="92" height="76" viewBox="0 0 92 76">
+              <rect x="2" y="2" width="88" height="72" rx="5" fill="#35732e" stroke="#38bdf8" stroke-width="2"/>
+              <path d="M2 12H90M2 22H90M2 32H90M2 42H90M2 52H90M2 62H90M14 2V74M26 2V74M38 2V74M50 2V74M62 2V74M74 2V74" stroke="#224f1d" stroke-width="1"/>
+              <rect x="6" y="35" width="14" height="5" rx="2.5" fill="#3b82f6"/>
+              <circle cx="82" cy="37.5" r="3.2" fill="#ef4444"/>
+            </svg>
+            <span>Grande</span>
+            <small>24 × 21</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="colors-section">
+        <div class="section-label">Color de la Serpiente</div>
+        <div class="colors-scroller" id="colorsScroller"></div>
+        <div class="slider-bar-wrap">
+          <input type="range" id="colorSlider" class="color-slider" min="0" max="100" value="0" aria-label="Desplazar colores" />
+        </div>
+      </div>
+
+      <button id="backFromCustomBtn" class="arial-btn back-btn">Volver</button>
+    </div>
+
+    <!-- APARTADO DE MISIONES -->
+    <div id="missionsMenu" class="overlay missions-panel">
+      <div class="section-label" style="margin-bottom: 6px;">Misiones de Desbloqueo</div>
+      <div class="missions-body">
+        <div class="missions-scroller" id="missionsScroller"></div>
+        <div class="v-slider-wrap">
+          <input type="range" id="missionsSlider" class="v-slider" min="0" max="100" value="0" aria-label="Desplazar misiones" />
+        </div>
+      </div>
+      <button id="backFromMissionsBtn" class="arial-btn back-btn">Volver</button>
+    </div>
+
+    <!-- PANTALLA FIN DE JUEGO -->
+    <div id="endOverlay" class="overlay">
+      <h2 id="overlayTitle">¡Juego Terminado!</h2>
+      <p id="overlayMsg">Presiona el botón para intentarlo de nuevo.</p>
+      <div style="display: flex; gap: 12px;">
+        <button id="restartBtn" class="arial-btn">Jugar de nuevo</button>
+        <button id="menuFromEndBtn" class="arial-btn secondary">Menú</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-hint">
+    Usa <strong>Flechas</strong>, <strong>W A S D</strong> o <strong>desliza el dedo</strong> • Hitbox indulgente y tiempo de gracia activos
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const recordEl = document.getElementById('record');
+    const lengthEl = document.getElementById('length');
+    const maxCellsEl = document.getElementById('maxCells');
+
+    const startMenu = document.getElementById('startMenu');
+    const customMenu = document.getElementById('customMenu');
+    const missionsMenu = document.getElementById('missionsMenu');
+    const endOverlay = document.getElementById('endOverlay');
+
+    const playBtn = document.getElementById('playBtn');
+    const customBtn = document.getElementById('customBtn');
+    const missionsBtn = document.getElementById('missionsBtn');
+    const backFromCustomBtn = document.getElementById('backFromCustomBtn');
+    const backFromMissionsBtn = document.getElementById('backFromMissionsBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const menuFromEndBtn = document.getElementById('menuFromEndBtn');
+
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayMsg = document.getElementById('overlayMsg');
+
+    const mapsGrid = document.getElementById('mapsGrid');
+    const colorsScroller = document.getElementById('colorsScroller');
+    const colorSlider = document.getElementById('colorSlider');
+    const missionsScroller = document.getElementById('missionsScroller');
+    const missionsSlider = document.getElementById('missionsSlider');
+
+    const adminInput = document.getElementById('adminInput');
+    const adminBadge = document.getElementById('adminBadge');
+    const unlockToast = document.getElementById('unlockToast');
+
+    // Configuraciones de los 3 mapas
+    const MAP_CONFIGS = {
+      normal: {
+        name: 'Clásico (17×15)',
+        cols: 17,
+        rows: 15,
+        speed: 138,
+        startSnake: [{ x: 3, y: 7 }, { x: 2, y: 7 }, { x: 1, y: 7 }],
+        startApple: { x: 13, y: 7 }
+      },
+      small: {
+        name: 'Pequeño (10×9)',
+        cols: 10,
+        rows: 9,
+        speed: 155,
+        startSnake: [{ x: 3, y: 4 }, { x: 2, y: 4 }, { x: 1, y: 4 }],
+        startApple: { x: 6, y: 4 }
+      },
+      large: {
+        name: 'Grande (24×21)',
+        cols: 24,
+        rows: 21,
+        speed: 122,
+        startSnake: [{ x: 2, y: 10 }, { x: 1, y: 10 }, { x: 0, y: 10 }],
+        startApple: { x: 21, y: 10 }
+      }
+    };
+
+    // Colores y sus misiones asociadas por categoría
+    const SNAKE_SKINS = [
+      // --- COLORES PRINCIPALES ---
+      {
+        id: 'azul', label: 'Azul', group: 'principales', type: 'solid',
+        hue: 214, sat: 90, light: 53, neon: false, swatch: '#2563eb',
+        mission: null
+      },
+      {
+        id: 'verde', label: 'Verde', group: 'principales', type: 'solid',
+        hue: 142, sat: 76, light: 42, neon: false, swatch: '#16a34a',
+        mission: { map: 'small', target: 15, diff: 'Fácil', diffClass: 'diff-facil', text: 'Consigue 15 manzanas en una partida del mapa Pequeño.' }
+      },
+      {
+        id: 'amarillo', label: 'Amarillo', group: 'principales', type: 'solid',
+        hue: 45, sat: 94, light: 50, neon: false, swatch: '#eab308',
+        mission: { map: 'small', target: 35, diff: 'Fácil', diffClass: 'diff-facil', text: 'Consigue 35 manzanas en una partida del mapa Pequeño.' }
+      },
+      {
+        id: 'celeste', label: 'Celeste', group: 'principales', type: 'solid',
+        hue: 196, sat: 90, light: 50, neon: false, swatch: '#0284c7',
+        mission: { map: 'small', target: 60, diff: 'Fácil', diffClass: 'diff-facil', text: 'Consigue 60 manzanas en una partida del mapa Pequeño.' }
+      },
+      {
+        id: 'naranja', label: 'Naranja', group: 'principales', type: 'solid',
+        hue: 24, sat: 92, light: 52, neon: false, swatch: '#ea580c',
+        mission: { map: 'small', target: 87, diff: 'Medio', diffClass: 'diff-medio', text: 'Completa todo el mapa Pequeño (87 manzanas).' }
+      },
+      {
+        id: 'morado', label: 'Morado', group: 'principales', type: 'solid',
+        hue: 272, sat: 82, light: 56, neon: false, swatch: '#9333ea',
+        mission: { map: 'normal', target: 80, diff: 'Medio', diffClass: 'diff-medio', text: 'Consigue 80 manzanas en una partida del mapa Clásico.' }
+      },
+      {
+        id: 'rojo', label: 'Rojo', group: 'principales', type: 'solid',
+        hue: 0, sat: 84, light: 54, neon: false, swatch: '#dc2626',
+        mission: { map: 'normal', target: 160, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Consigue 160 manzanas en una partida del mapa Clásico.' }
+      },
+
+      // --- COLORES NEÓN ---
+      {
+        id: 'neon-lima', label: 'Lima Neón', group: 'neon', type: 'solid',
+        hue: 112, sat: 100, light: 54, neon: true, glow: '#39ff14',
+        swatch: 'radial-gradient(circle, #8cff66, #39ff14)',
+        mission: { map: 'normal', target: 50, diff: 'Medio', diffClass: 'diff-medio', text: 'Consigue 50 manzanas en una partida del mapa Clásico.' }
+      },
+      {
+        id: 'neon-celeste', label: 'Celeste Neón', group: 'neon', type: 'solid',
+        hue: 188, sat: 100, light: 54, neon: true, glow: '#00e5ff',
+        swatch: 'radial-gradient(circle, #84ffff, #00b8d4)',
+        mission: { map: 'normal', target: 120, diff: 'Medio', diffClass: 'diff-medio', text: 'Consigue 120 manzanas en una partida del mapa Clásico.' }
+      },
+      {
+        id: 'neon-naranja', label: 'Naranja Neón', group: 'neon', type: 'solid',
+        hue: 22, sat: 100, light: 56, neon: true, glow: '#ff6d00',
+        swatch: 'radial-gradient(circle, #ff9e40, #ff5500)',
+        mission: { map: 'normal', target: 252, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Completa todo el mapa Clásico (252 manzanas).' }
+      },
+      {
+        id: 'neon-azul', label: 'Azul Neón', group: 'neon', type: 'solid',
+        hue: 218, sat: 100, light: 60, neon: true, glow: '#2979ff',
+        swatch: 'radial-gradient(circle, #6ea8ff, #0055ff)',
+        mission: { map: 'large', target: 120, diff: 'Medio', diffClass: 'diff-medio', text: 'Consigue 120 manzanas en una partida del mapa Grande.' }
+      },
+      {
+        id: 'neon-morado', label: 'Morado Neón', group: 'neon', type: 'solid',
+        hue: 282, sat: 100, light: 62, neon: true, glow: '#d500f9',
+        swatch: 'radial-gradient(circle, #ea80fc, #aa00ff)',
+        mission: { map: 'large', target: 260, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Consigue 260 manzanas en una partida del mapa Grande.' }
+      },
+      {
+        id: 'neon-rojo', label: 'Rojo Neón', group: 'neon', type: 'solid',
+        hue: 355, sat: 100, light: 58, neon: true, glow: '#ff1e42',
+        swatch: 'radial-gradient(circle, #ff5e78, #ff002b)',
+        mission: { map: 'large', target: 380, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Consigue 380 manzanas en una partida del mapa Grande.' }
+      },
+
+      // --- ARCOÍRIS ---
+      {
+        id: 'rainbow', label: 'Arcoíris', group: 'arcoiris', type: 'rainbow',
+        neon: false,
+        swatch: 'conic-gradient(#ef4444, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444)',
+        mission: { map: 'normal', target: 252, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Completa todo el mapa Clásico (252 manzanas).' }
+      },
+      {
+        id: 'neon-rainbow', label: 'Arcoíris Neón', group: 'arcoiris', type: 'rainbow',
+        neon: true, glow: '#00f5d4',
+        swatch: 'conic-gradient(#ff0055, #ffbe0b, #00f5d4, #00bbf9, #9b5de5, #ff0055)',
+        mission: { map: 'large', target: 501, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Completa todo el mapa Grande (501 manzanas).' }
+      }
+    ];
+
+    // Estado persistente de progreso y récords por mapa (Admin NO se guarda en localStorage)
+    const STORAGE_KEY = 'snake_ttcarvist_save_v2';
+    let isAdminActive = false;
+
+    let saveState = {
+      bestByMap: { small: 0, normal: 0, large: 0 },
+      unlocked: { azul: true }
+    };
+
+    function getMapRecord(mapKey) {
+      return Number(saveState.bestByMap[mapKey]) || 0;
+    }
+
+    function loadSave() {
+      try {
+        localStorage.removeItem('snake_ttcarvist_save_v1');
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.bestByMap) {
+            saveState.bestByMap.small = Number(parsed.bestByMap.small) || 0;
+            saveState.bestByMap.normal = Number(parsed.bestByMap.normal) || 0;
+            saveState.bestByMap.large = Number(parsed.bestByMap.large) || 0;
+          }
+          saveState.unlocked = { azul: true, ...(parsed.unlocked || {}) };
+        }
+      } catch (e) {}
+    }
+
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveState));
+      } catch (e) {}
+    }
+
+    function isSkinUnlocked(skin) {
+      return isAdminActive || !skin.mission || Boolean(saveState.unlocked[skin.id]);
+    }
+
+    let toastTimeout = null;
+    function showUnlockToast(label) {
+      unlockToast.textContent = `¡Color desbloqueado: ${label}!`;
+      unlockToast.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        unlockToast.classList.remove('show');
+      }, 2600);
+    }
+
+    function checkMissionProgress(mapKey, currentApples) {
+      if (isAdminActive) return;
+
+      const applesNum = Number(currentApples) || 0;
+      const prevRecord = getMapRecord(mapKey);
+      let changed = false;
+
+      if (applesNum > prevRecord) {
+        saveState.bestByMap[mapKey] = applesNum;
+        changed = true;
+      }
+
+      SNAKE_SKINS.forEach(skin => {
+        if (!skin.mission || saveState.unlocked[skin.id]) return;
+        if (skin.mission.map === mapKey && applesNum >= skin.mission.target) {
+          saveState.unlocked[skin.id] = true;
+          changed = true;
+          showUnlockToast(skin.label);
+        }
+      });
+
+      if (changed) {
+        persistSave();
+      }
+      updateHUD();
+    }
+
+    // Código Admin 14252514 (se desactiva al cerrar o recargar la pestaña)
+    adminInput.addEventListener('input', () => {
+      if (adminInput.value.trim() === '14252514') {
+        isAdminActive = true;
+        adminBadge.classList.add('active');
+        adminInput.value = '';
+        buildColorPicker();
+        buildMissionsList();
+        updateHUD();
+        showUnlockToast('Modo Admin (Temporal)');
+      }
+    });
+
+    let selectedMapKey = 'normal';
+    let selectedSkin = SNAKE_SKINS[0];
+
+    let gridCols = MAP_CONFIGS.normal.cols;
+    let gridRows = MAP_CONFIGS.normal.rows;
+    let tileW = canvas.width / gridCols;
+    let tileH = canvas.height / gridRows;
+    let moveInterval = MAP_CONFIGS.normal.speed;
+
+    let snake = [];
+    let prevSnake = [];
+    let direction = { x: 1, y: 0 };
+    let inputBuffer = [];
+    let apple = { x: 13, y: 7 };
+    let score = 0;
+
+    // Variables de Tiempo de Gracia al Chocar (Crash Grace Period)
+    const CRASH_GRACE_MS = 85;
+    let inCrashGrace = false;
+    let crashGraceStart = 0;
+
+    // Estados: 'MENU' | 'CUSTOM' | 'MISSIONS' | 'READY' | 'PLAYING' | 'GAMEOVER'
+    let gameState = 'MENU';
+    let lastMoveTime = 0;
+
+    function buildColorPicker() {
+      colorsScroller.innerHTML = '';
+      SNAKE_SKINS.forEach((skin) => {
+        const unlocked = isSkinUnlocked(skin);
+        const chip = document.createElement('div');
+        chip.className = 'color-chip'
+          + (skin.id === selectedSkin.id ? ' selected' : '')
+          + (!unlocked ? ' locked' : '');
+        chip.dataset.skinId = skin.id;
+
+        if (!unlocked) {
+          const lock = document.createElement('span');
+          lock.className = 'lock-badge';
+          lock.textContent = '🔒';
+          chip.appendChild(lock);
+        }
+
+        const swatch = document.createElement('div');
+        swatch.className = 'swatch';
+        swatch.style.background = skin.swatch;
+        if (skin.neon) {
+          swatch.style.boxShadow = `0 0 10px ${skin.glow || '#fff'}`;
+        }
+
+        const label = document.createElement('span');
+        label.textContent = skin.label;
+
+        chip.appendChild(swatch);
+        chip.appendChild(label);
+
+        chip.addEventListener('click', () => {
+          if (!isSkinUnlocked(skin)) return;
+          selectedSkin = skin;
+          document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('selected'));
+          chip.classList.add('selected');
+        });
+
+        colorsScroller.appendChild(chip);
+      });
+    }
+
+    function buildMissionsList() {
+      missionsScroller.innerHTML = '';
+
+      const groups = [
+        { key: 'principales', title: 'Colores Principales' },
+        { key: 'neon', title: 'Colores Neón' },
+        { key: 'arcoiris', title: 'Arcoíris' }
+      ];
+
+      groups.forEach(group => {
+        const items = SNAKE_SKINS.filter(s => s.group === group.key && s.mission);
+        if (items.length === 0) return;
+
+        const header = document.createElement('div');
+        header.className = 'mission-group-title';
+        header.textContent = group.title;
+        missionsScroller.appendChild(header);
+
+        items.forEach(skin => {
+          const m = skin.mission;
+          const unlocked = isSkinUnlocked(skin);
+          const best = getMapRecord(m.map);
+          const current = unlocked ? m.target : Math.min(best, m.target);
+          const pct = Math.min(100, Math.round((current / m.target) * 100));
+
+          const card = document.createElement('div');
+          card.className = 'mission-card' + (unlocked ? ' completed' : '');
+
+          const swatchBox = document.createElement('div');
+          swatchBox.className = 'mission-swatch-box';
+
+          const swatch = document.createElement('div');
+          swatch.className = 'mission-swatch';
+          swatch.style.background = skin.swatch;
+          if (skin.neon) {
+            swatch.style.boxShadow = `0 0 10px ${skin.glow || '#fff'}`;
+          }
+
+          const cName = document.createElement('div');
+          cName.className = 'mission-color-name';
+          cName.textContent = skin.label;
+
+          swatchBox.appendChild(swatch);
+          swatchBox.appendChild(cName);
+
+          const info = document.createElement('div');
+          info.className = 'mission-info';
+
+          const topRow = document.createElement('div');
+          topRow.className = 'mission-top-row';
+
+          const diffEl = document.createElement('span');
+          diffEl.className = `diff-tag ${m.diffClass}`;
+          diffEl.textContent = `Dificultad: ${m.diff}`;
+
+          const countEl = document.createElement('span');
+          countEl.className = 'mission-count';
+          countEl.textContent = unlocked ? `Completada (${m.target}/${m.target})` : `${current} / ${m.target} manzanas`;
+
+          topRow.appendChild(diffEl);
+          topRow.appendChild(countEl);
+
+          const descEl = document.createElement('div');
+          descEl.className = 'mission-desc';
+          descEl.textContent = m.text;
+
+          const track = document.createElement('div');
+          track.className = 'mission-progress-track';
+
+          const fill = document.createElement('div');
+          fill.className = 'mission-progress-fill';
+          fill.style.width = `${pct}%`;
+
+          track.appendChild(fill);
+
+          info.appendChild(topRow);
+          info.appendChild(descEl);
+          info.appendChild(track);
+
+          card.appendChild(swatchBox);
+          card.appendChild(info);
+          missionsScroller.appendChild(card);
+        });
+      });
+
+      syncMissionSliderFromScroll();
+    }
+
+    colorsScroller.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        colorsScroller.scrollLeft += e.deltaY;
+        syncSliderFromScroll();
+      }
+    }, { passive: false });
+
+    function syncSliderFromScroll() {
+      const maxScroll = colorsScroller.scrollWidth - colorsScroller.clientWidth;
+      colorSlider.value = maxScroll <= 0 ? 0 : (colorsScroller.scrollLeft / maxScroll) * 100;
+    }
+
+    colorsScroller.addEventListener('scroll', syncSliderFromScroll);
+    colorSlider.addEventListener('input', () => {
+      const maxScroll = colorsScroller.scrollWidth - colorsScroller.clientWidth;
+      colorsScroller.scrollLeft = (colorSlider.value / 100) * maxScroll;
+    });
+
+    function syncMissionSliderFromScroll() {
+      const maxScroll = missionsScroller.scrollHeight - missionsScroller.clientHeight;
+      missionsSlider.value = maxScroll <= 0 ? 0 : (missionsScroller.scrollTop / maxScroll) * 100;
+    }
+
+    missionsScroller.addEventListener('scroll', syncMissionSliderFromScroll);
+    missionsSlider.addEventListener('input', () => {
+      const maxScroll = missionsScroller.scrollHeight - missionsScroller.clientHeight;
+      missionsScroller.scrollTop = (missionsSlider.value / 100) * maxScroll;
+    });
+
+    // Selección de mapas en Personalización
+    mapsGrid.querySelectorAll('.map-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const mapKey = card.dataset.map;
+        if (!MAP_CONFIGS[mapKey]) return;
+
+        selectedMapKey = mapKey;
+        mapsGrid.querySelectorAll('.map-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+
+        resetBoardState();
+      });
+    });
+
+    function resetBoardState() {
+      const cfg = MAP_CONFIGS[selectedMapKey];
+      gridCols = cfg.cols;
+      gridRows = cfg.rows;
+      moveInterval = cfg.speed;
+
+      const baseTile = selectedMapKey === 'small' ? 56 : (selectedMapKey === 'large' ? 26 : 36);
+      canvas.width = gridCols * baseTile;
+      canvas.height = gridRows * baseTile;
+      tileW = baseTile;
+      tileH = baseTile;
+
+      snake = cfg.startSnake.map(seg => ({ ...seg }));
+      prevSnake = snake.map(seg => ({ ...seg }));
+      direction = { x: 1, y: 0 };
+      inputBuffer = [];
+      apple = { ...cfg.startApple };
+      score = 0;
+      inCrashGrace = false;
+
+      updateHUD();
+    }
+
+    function updateHUD() {
+      const currentScore = Number(score) || 0;
+      const savedBest = getMapRecord(selectedMapKey);
+      const displayRecord = isAdminActive ? savedBest : Math.max(savedBest, currentScore);
+
+      scoreEl.textContent = currentScore;
+      recordEl.textContent = displayRecord;
+      lengthEl.textContent = snake.length;
+      maxCellsEl.textContent = gridCols * gridRows;
+    }
+
+    function hideAllOverlays() {
+      startMenu.classList.remove('visible');
+      customMenu.classList.remove('visible');
+      missionsMenu.classList.remove('visible');
+      endOverlay.classList.remove('visible');
+    }
+
+    function openMainMenu() {
+      resetBoardState();
+      gameState = 'MENU';
+      hideAllOverlays();
+      startMenu.classList.add('visible');
+    }
+
+    function enterReadyToPlay() {
+      resetBoardState();
+      gameState = 'READY';
+      hideAllOverlays();
+    }
+
+    playBtn.addEventListener('click', enterReadyToPlay);
+
+    customBtn.addEventListener('click', () => {
+      buildColorPicker();
+      gameState = 'CUSTOM';
+      hideAllOverlays();
+      customMenu.classList.add('visible');
+      syncSliderFromScroll();
+    });
+
+    missionsBtn.addEventListener('click', () => {
+      buildMissionsList();
+      gameState = 'MISSIONS';
+      hideAllOverlays();
+      missionsMenu.classList.add('visible');
+      syncMissionSliderFromScroll();
+    });
+
+    backFromCustomBtn.addEventListener('click', () => {
+      gameState = 'MENU';
+      hideAllOverlays();
+      startMenu.classList.add('visible');
+    });
+
+    backFromMissionsBtn.addEventListener('click', () => {
+      gameState = 'MENU';
+      hideAllOverlays();
+      startMenu.classList.add('visible');
+    });
+
+    restartBtn.addEventListener('click', enterReadyToPlay);
+    menuFromEndBtn.addEventListener('click', openMainMenu);
+
+    function spawnApple() {
+      const occupied = new Set(snake.map(seg => `${seg.x},${seg.y}`));
+      const freeCells = [];
+
+      for (let y = 0; y < gridRows; y++) {
+        for (let x = 0; x < gridCols; x++) {
+          if (!occupied.has(`${x},${y}`)) {
+            freeCells.push({ x, y });
+          }
+        }
+      }
+
+      if (freeCells.length === 0) {
+        endGame(true);
+        return;
+      }
+
+      const randomIndex = Math.floor(Math.random() * freeCells.length);
+      apple = freeCells[randomIndex];
+    }
+
+    function endGame(victory) {
+      inCrashGrace = false;
+      gameState = 'GAMEOVER';
+      checkMissionProgress(selectedMapKey, score);
+
+      if (victory) {
+        overlayTitle.textContent = '¡Mapa Completado!';
+        overlayMsg.textContent = `¡Increíble! Llenaste las ${gridCols * gridRows} casillas del tablero.`;
+      } else {
+        overlayTitle.textContent = '¡Chocaste!';
+        overlayMsg.textContent = `Conseguiste ${score} manzana${score === 1 ? '' : 's'}.`;
+      }
+      endOverlay.classList.add('visible');
+    }
+
+    function isDirectionSafe(head, testDir) {
+      const nx = head.x + testDir.x;
+      const ny = head.y + testDir.y;
+
+      if (nx < 0 || nx >= gridCols || ny < 0 || ny >= gridRows) {
+        return false;
+      }
+
+      const willEat = (nx === apple.x && ny === apple.y);
+      const bodyLimit = willEat ? snake.length : snake.length - 1;
+      for (let i = 0; i < bodyLimit; i++) {
+        if (snake[i].x === nx && snake[i].y === ny) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    // Lógica centralizada de cambio de dirección (teclado y deslizamiento táctil)
+    function handleDirectionInput(newDir) {
+      if (gameState !== 'READY' && gameState !== 'PLAYING') return;
+
+      if (gameState === 'READY') {
+        if (newDir.x === -1 && newDir.y === 0) return;
+        gameState = 'PLAYING';
+        lastMoveTime = performance.now();
+        if (newDir.x !== direction.x || newDir.y !== direction.y) {
+          inputBuffer.push(newDir);
+        }
+        stepGridLogic(lastMoveTime);
+        return;
+      }
+
+      const referenceDir = inputBuffer.length > 0 ? inputBuffer[inputBuffer.length - 1] : direction;
+      const isOpposite = (newDir.x === -referenceDir.x && newDir.y === -referenceDir.y);
+      const isSame = (newDir.x === referenceDir.x && newDir.y === referenceDir.y);
+
+      if (!isOpposite && !isSame && inputBuffer.length < 3) {
+        inputBuffer.push(newDir);
+
+        const now = performance.now();
+
+        if (inCrashGrace && isDirectionSafe(snake[0], newDir)) {
+          inCrashGrace = false;
+          lastMoveTime = now;
+          stepGridLogic(now);
+          return;
+        }
+
+        const progress = (now - lastMoveTime) / moveInterval;
+        if (inputBuffer.length === 1 && progress >= 0.60 && isDirectionSafe(snake[0], newDir)) {
+          lastMoveTime = now;
+          stepGridLogic(now);
+        }
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === adminInput) return;
+      if (gameState !== 'READY' && gameState !== 'PLAYING') return;
+
+      const key = e.key.toLowerCase();
+      let newDir = null;
+
+      if (key === 'arrowup' || key === 'w') newDir = { x: 0, y: -1 };
+      else if (key === 'arrowdown' || key === 's') newDir = { x: 0, y: 1 };
+      else if (key === 'arrowleft' || key === 'a') newDir = { x: -1, y: 0 };
+      else if (key === 'arrowright' || key === 'd') newDir = { x: 1, y: 0 };
+
+      if (!newDir) return;
+      e.preventDefault();
+      handleDirectionInput(newDir);
+    });
+
+    // Detección de deslizamiento táctil (Swipe) sin controles en pantalla
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchConsumed = false;
+    const SWIPE_THRESHOLD = 22;
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (gameState !== 'READY' && gameState !== 'PLAYING') return;
+      if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchConsumed = false;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (gameState !== 'READY' && gameState !== 'PLAYING') return;
+      e.preventDefault(); // Evita que la página haga scroll mientras juegas
+
+      if (touchConsumed || e.touches.length === 0) return;
+
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+
+      if (Math.abs(dx) >= SWIPE_THRESHOLD || Math.abs(dy) >= SWIPE_THRESHOLD) {
+        let newDir = null;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          newDir = dx > 0 ? { x: 1, y: 0 } : { x: -1, y: 0 };
+        } else {
+          newDir = dy > 0 ? { x: 0, y: 1 } : { x: 0, y: -1 };
+        }
+
+        handleDirectionInput(newDir);
+        // Actualiza el punto origen por si el jugador encadena otro giro sin levantar el dedo
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: false });
+
+    function stepGridLogic(now) {
+      if (gameState !== 'PLAYING') return;
+
+      const nextDir = inputBuffer.length > 0 ? inputBuffer[0] : direction;
+      const head = snake[0];
+
+      if (!isDirectionSafe(head, nextDir)) {
+        if (!inCrashGrace) {
+          inCrashGrace = true;
+          crashGraceStart = now;
+        }
+        return;
+      }
+
+      inCrashGrace = false;
+      if (inputBuffer.length > 0) {
+        direction = inputBuffer.shift();
+      }
+
+      prevSnake = snake.map(seg => ({ ...seg }));
+
+      const nextHead = {
+        x: head.x + direction.x,
+        y: head.y + direction.y
+      };
+
+      const willEat = (nextHead.x === apple.x && nextHead.y === apple.y);
+      snake.unshift(nextHead);
+
+      if (willEat) {
+        score++;
+        checkMissionProgress(selectedMapKey, score);
+        prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
+
+        if (snake.length === gridCols * gridRows) {
+          endGame(true);
+          return;
+        }
+
+        spawnApple();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function drawBoard() {
+      for (let row = 0; row < gridRows; row++) {
+        for (let col = 0; col < gridCols; col++) {
+          const isEven = (row + col) % 2 === 0;
+          ctx.fillStyle = isEven ? '#458b3d' : '#3e7f37';
+          ctx.fillRect(col * tileW, row * tileH, tileW, tileH);
+
+          ctx.strokeStyle = 'rgba(26, 61, 23, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(col * tileW + 0.5, row * tileH + 0.5, tileW - 1, tileH - 1);
+        }
+      }
+    }
+
+    function drawApple(time) {
+      const cx = apple.x * tileW + tileW / 2;
+      const cy = apple.y * tileH + tileH / 2;
+      const unit = Math.min(tileW, tileH);
+
+      const pulse = 1 + Math.sin(time * 0.006) * 0.09;
+      const radius = (unit * 0.37) * pulse;
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + unit * 0.32, radius * 0.85, radius * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const grad = ctx.createRadialGradient(
+        cx - radius * 0.3,
+        cy - radius * 0.3,
+        radius * 0.1,
+        cx,
+        cy,
+        radius
+      );
+      grad.addColorStop(0, '#ff6b6b');
+      grad.addColorStop(0.6, '#e02424');
+      grad.addColorStop(1, '#9b1c1c');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 1, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#5c3a21';
+      ctx.lineWidth = Math.max(1.8, unit * 0.07);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - radius + 2);
+      ctx.quadraticCurveTo(cx + 2, cy - radius - 4, cx + 4, cy - radius - 5);
+      ctx.stroke();
+
+      const leafAngle = Math.sin(time * 0.005) * 0.15;
+      ctx.save();
+      ctx.translate(cx + 1, cy - radius - 2);
+      ctx.rotate(leafAngle);
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(unit * 0.13, -1, unit * 0.14, unit * 0.07, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(cx - radius * 0.35, cy - radius * 0.28, radius * 0.22, radius * 0.12, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function getSegmentStyle(time, index) {
+      const wave = Math.sin(time * 0.007 - index * 0.55);
+
+      if (selectedSkin.type === 'rainbow') {
+        const hue = (time * 0.09 + index * 24) % 360;
+        const sat = selectedSkin.neon ? 100 : 88;
+        const light = selectedSkin.neon ? 58 + wave * 6 : 52 + wave * 8;
+        return {
+          main: `hsl(${hue}, ${sat}%, ${light}%)`,
+          scale: `hsla(${(hue + 20) % 360}, 100%, ${light + 16}%, 0.5)`,
+          glow: selectedSkin.neon ? `hsl(${hue}, 100%, 55%)` : null
+        };
+      }
+
+      const hue = selectedSkin.hue + wave * 5;
+      const sat = selectedSkin.sat;
+      const light = selectedSkin.light + wave * (selectedSkin.neon ? 7 : 8);
+
+      return {
+        main: `hsl(${hue}, ${sat}%, ${light}%)`,
+        scale: `hsla(${hue - 10}, ${sat}%, ${Math.min(92, light + 18)}%, 0.48)`,
+        glow: selectedSkin.neon ? (selectedSkin.glow || `hsl(${hue}, 100%, 55%)`) : null
+      };
+    }
+
+    function drawSnake(time, progress) {
+      const t = gameState === 'PLAYING' ? Math.min(1, Math.max(0, progress)) : 1;
+      const unit = Math.min(tileW, tileH);
+      const totalCells = gridCols * gridRows;
+      const noseVisualLead = unit * 0.16;
+
+      const renderPoints = snake.map((curr, i) => {
+        const prev = prevSnake[i] || curr;
+        const ix = prev.x + (curr.x - prev.x) * t;
+        const iy = prev.y + (curr.y - prev.y) * t;
+        let px = ix * tileW + tileW / 2;
+        let py = iy * tileH + tileH / 2;
+
+        if (i === 0) {
+          px += direction.x * noseVisualLead;
+          py += direction.y * noseVisualLead;
+        }
+
+        return { x: px, y: py };
+      });
+
+      for (let i = renderPoints.length - 1; i >= 0; i--) {
+        const pt = renderPoints[i];
+        const style = getSegmentStyle(time, i);
+
+        const taper = i === 0 ? 0.45 : Math.max(0.32, 0.43 - (i / totalCells) * 0.1);
+        const radius = unit * taper;
+
+        ctx.save();
+        if (style.glow) {
+          ctx.shadowColor = style.glow;
+          ctx.shadowBlur = unit * 0.42;
+        }
+
+        if (i < renderPoints.length - 1) {
+          const nextPt = renderPoints[i + 1];
+          const gridCorner = snake[i + 1];
+          const cornerPx = {
+            x: gridCorner.x * tileW + tileW / 2,
+            y: gridCorner.y * tileH + tileH / 2
+          };
+
+          ctx.strokeStyle = style.main;
+          ctx.lineWidth = radius * 1.85;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(cornerPx.x, cornerPx.y);
+          ctx.lineTo(nextPt.x, nextPt.y);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = style.main;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (i > 0) {
+          ctx.fillStyle = style.scale;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, radius * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (i === 0) {
+          drawSnakeEyes(pt.x, pt.y, radius);
+        }
+      }
+    }
+
+    function drawSnakeEyes(headX, headY, headRadius) {
+      const perpX = -direction.y;
+      const perpY = direction.x;
+
+      const forwardOffset = headRadius * 0.25;
+      const sideOffset = headRadius * 0.48;
+
+      const eyes = [
+        {
+          x: headX + direction.x * forwardOffset + perpX * sideOffset,
+          y: headY + direction.y * forwardOffset + perpY * sideOffset
+        },
+        {
+          x: headX + direction.x * forwardOffset - perpX * sideOffset,
+          y: headY + direction.y * forwardOffset - perpY * sideOffset
+        }
+      ];
+
+      const applePx = apple.x * tileW + tileW / 2;
+      const applePy = apple.y * tileH + tileH / 2;
+
+      const eyeRadius = headRadius * 0.34;
+      const pupilRadius = eyeRadius * 0.55;
+
+      eyes.forEach(eye => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(eye.x, eye.y, eyeRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const angleToApple = Math.atan2(applePy - eye.y, applePx - eye.x);
+        const maxPupilShift = Math.max(0.5, eyeRadius - pupilRadius - 0.5);
+
+        const pupilX = eye.x + Math.cos(angleToApple) * maxPupilShift;
+        const pupilY = eye.y + Math.sin(angleToApple) * maxPupilShift;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(pupilX, pupilY, pupilRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(pupilX - pupilRadius * 0.3, pupilY - pupilRadius * 0.3, pupilRadius * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function gameLoop(timestamp) {
+      if (gameState === 'PLAYING') {
+        if (inCrashGrace) {
+          if (timestamp - crashGraceStart >= CRASH_GRACE_MS) {
+            endGame(false);
+          }
+        } else {
+          while (timestamp - lastMoveTime >= moveInterval) {
+            stepGridLogic(timestamp);
+            lastMoveTime += moveInterval;
+            if (gameState !== 'PLAYING' || inCrashGrace) break;
+          }
+        }
+      }
+
+      const progress = gameState === 'PLAYING'
+        ? (inCrashGrace ? 1 : (timestamp - lastMoveTime) / moveInterval)
+        : 1;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBoard();
+      drawApple(timestamp);
+      drawSnake(timestamp, progress);
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Inicialización
+    loadSave();
+    buildColorPicker();
+    buildMissionsList();
+    resetBoardState();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
