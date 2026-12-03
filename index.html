@@ -933,7 +933,10 @@
     }
 
     function checkMissionProgress(mapKey, currentApples) {
-      if (isAdminActive) return;
+  if (isAdminActive) {
+    updateHUD();
+    return;
+  }
 
       const applesNum = Number(currentApples) || 0;
       const prevRecord = getMapRecord(mapKey);
