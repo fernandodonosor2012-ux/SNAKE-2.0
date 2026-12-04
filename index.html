@@ -103,9 +103,9 @@
       pointer-events: all;
     }
 
-    /* Título superior en Oswald */
+    /* Título superior en TT Carvist */
     .carvist-title {
-      font-family: 'Oswald', sans-serif;
+      font-family: 'TT Carvist', 'Oswald', sans-serif;
       font-weight: 700;
       font-size: clamp(3rem, 10vw, 4.6rem);
       line-height: 0.95;
@@ -729,6 +729,8 @@
     Usa <strong>Flechas</strong>, <strong>W A S D</strong> o <strong>desliza el dedo</strong> • Hitbox indulgente y tiempo de gracia activos
   </div>
 
+  <script src="personalizacion.js"></script>
+  <script src="misiones.js"></script>
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -753,230 +755,7 @@
     const overlayTitle = document.getElementById('overlayTitle');
     const overlayMsg = document.getElementById('overlayMsg');
 
-    const mapsGrid = document.getElementById('mapsGrid');
-    const colorsScroller = document.getElementById('colorsScroller');
-    const colorSlider = document.getElementById('colorSlider');
-    const missionsScroller = document.getElementById('missionsScroller');
-    const missionsSlider = document.getElementById('missionsSlider');
-
-    const adminInput = document.getElementById('adminInput');
-    const adminBadge = document.getElementById('adminBadge');
-    const unlockToast = document.getElementById('unlockToast');
-
-    // Configuraciones de los 3 mapas
-    const MAP_CONFIGS = {
-      normal: {
-        name: 'Clásico (17×15)',
-        cols: 17,
-        rows: 15,
-        speed: 138,
-        startSnake: [{ x: 3, y: 7 }, { x: 2, y: 7 }, { x: 1, y: 7 }],
-        startApple: { x: 13, y: 7 }
-      },
-      small: {
-        name: 'Pequeño (10×9)',
-        cols: 10,
-        rows: 9,
-        speed: 155,
-        startSnake: [{ x: 3, y: 4 }, { x: 2, y: 4 }, { x: 1, y: 4 }],
-        startApple: { x: 6, y: 4 }
-      },
-      large: {
-        name: 'Grande (24×21)',
-        cols: 24,
-        rows: 21,
-        speed: 122,
-        startSnake: [{ x: 2, y: 10 }, { x: 1, y: 10 }, { x: 0, y: 10 }],
-        startApple: { x: 21, y: 10 }
-      }
-    };
-
-    // Colores y sus misiones asociadas por categoría
-    const SNAKE_SKINS = [
-      // --- COLORES PRINCIPALES ---
-      {
-        id: 'azul', label: 'Azul', group: 'principales', type: 'solid',
-        hue: 214, sat: 90, light: 53, neon: false, swatch: '#2563eb',
-        mission: null
-      },
-      {
-        id: 'verde', label: 'Verde', group: 'principales', type: 'solid',
-        hue: 142, sat: 76, light: 42, neon: false, swatch: '#16a34a',
-        mission: { map: 'small', target: 15, diff: 'Fácil', diffClass: 'diff-facil', text: 'Consigue 15 manzanas en una partida del mapa Pequeño.' }
-      },
-      {
-        id: 'amarillo', label: 'Amarillo', group: 'principales', type: 'solid',
-        hue: 45, sat: 94, light: 50, neon: false, swatch: '#eab308',
-        mission: { map: 'small', target: 35, diff: 'Fácil', diffClass: 'diff-facil', text: 'Consigue 35 manzanas en una partida del mapa Pequeño.' }
-      },
-      {
-        id: 'celeste', label: 'Celeste', group: 'principales', type: 'solid',
-        hue: 196, sat: 90, light: 50, neon: false, swatch: '#0284c7',
-        mission: { map: 'small', target: 60, diff: 'Fácil', diffClass: 'diff-facil', text: 'Consigue 60 manzanas en una partida del mapa Pequeño.' }
-      },
-      {
-        id: 'naranja', label: 'Naranja', group: 'principales', type: 'solid',
-        hue: 24, sat: 92, light: 52, neon: false, swatch: '#ea580c',
-        mission: { map: 'small', target: 87, diff: 'Medio', diffClass: 'diff-medio', text: 'Completa todo el mapa Pequeño (87 manzanas).' }
-      },
-      {
-        id: 'morado', label: 'Morado', group: 'principales', type: 'solid',
-        hue: 272, sat: 82, light: 56, neon: false, swatch: '#9333ea',
-        mission: { map: 'normal', target: 80, diff: 'Medio', diffClass: 'diff-medio', text: 'Consigue 80 manzanas en una partida del mapa Clásico.' }
-      },
-      {
-        id: 'rojo', label: 'Rojo', group: 'principales', type: 'solid',
-        hue: 0, sat: 84, light: 54, neon: false, swatch: '#dc2626',
-        mission: { map: 'normal', target: 160, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Consigue 160 manzanas en una partida del mapa Clásico.' }
-      },
-
-      // --- COLORES NEÓN ---
-      {
-        id: 'neon-lima', label: 'Lima Neón', group: 'neon', type: 'solid',
-        hue: 112, sat: 100, light: 54, neon: true, glow: '#39ff14',
-        swatch: 'radial-gradient(circle, #8cff66, #39ff14)',
-        mission: { map: 'normal', target: 50, diff: 'Medio', diffClass: 'diff-medio', text: 'Consigue 50 manzanas en una partida del mapa Clásico.' }
-      },
-      {
-        id: 'neon-celeste', label: 'Celeste Neón', group: 'neon', type: 'solid',
-        hue: 188, sat: 100, light: 54, neon: true, glow: '#00e5ff',
-        swatch: 'radial-gradient(circle, #84ffff, #00b8d4)',
-        mission: { map: 'normal', target: 120, diff: 'Medio', diffClass: 'diff-medio', text: 'Consigue 120 manzanas en una partida del mapa Clásico.' }
-      },
-      {
-        id: 'neon-naranja', label: 'Naranja Neón', group: 'neon', type: 'solid',
-        hue: 22, sat: 100, light: 56, neon: true, glow: '#ff6d00',
-        swatch: 'radial-gradient(circle, #ff9e40, #ff5500)',
-        mission: { map: 'normal', target: 252, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Completa todo el mapa Clásico (252 manzanas).' }
-      },
-      {
-        id: 'neon-azul', label: 'Azul Neón', group: 'neon', type: 'solid',
-        hue: 218, sat: 100, light: 60, neon: true, glow: '#2979ff',
-        swatch: 'radial-gradient(circle, #6ea8ff, #0055ff)',
-        mission: { map: 'large', target: 120, diff: 'Medio', diffClass: 'diff-medio', text: 'Consigue 120 manzanas en una partida del mapa Grande.' }
-      },
-      {
-        id: 'neon-morado', label: 'Morado Neón', group: 'neon', type: 'solid',
-        hue: 282, sat: 100, light: 62, neon: true, glow: '#d500f9',
-        swatch: 'radial-gradient(circle, #ea80fc, #aa00ff)',
-        mission: { map: 'large', target: 260, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Consigue 260 manzanas en una partida del mapa Grande.' }
-      },
-      {
-        id: 'neon-rojo', label: 'Rojo Neón', group: 'neon', type: 'solid',
-        hue: 355, sat: 100, light: 58, neon: true, glow: '#ff1e42',
-        swatch: 'radial-gradient(circle, #ff5e78, #ff002b)',
-        mission: { map: 'large', target: 380, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Consigue 380 manzanas en una partida del mapa Grande.' }
-      },
-
-      // --- ARCOÍRIS ---
-      {
-        id: 'rainbow', label: 'Arcoíris', group: 'arcoiris', type: 'rainbow',
-        neon: false,
-        swatch: 'conic-gradient(#ef4444, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444)',
-        mission: { map: 'normal', target: 252, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Completa todo el mapa Clásico (252 manzanas).' }
-      },
-      {
-        id: 'neon-rainbow', label: 'Arcoíris Neón', group: 'arcoiris', type: 'rainbow',
-        neon: true, glow: '#00f5d4',
-        swatch: 'conic-gradient(#ff0055, #ffbe0b, #00f5d4, #00bbf9, #9b5de5, #ff0055)',
-        mission: { map: 'large', target: 501, diff: 'Difícil', diffClass: 'diff-dificil', text: 'Completa todo el mapa Grande (501 manzanas).' }
-      }
-    ];
-
-    // Estado persistente de progreso y récords por mapa (Admin NO se guarda en localStorage)
-    const STORAGE_KEY = 'snake_ttcarvist_save_v2';
-    let isAdminActive = false;
-
-    let saveState = {
-      bestByMap: { small: 0, normal: 0, large: 0 },
-      unlocked: { azul: true }
-    };
-
-    function getMapRecord(mapKey) {
-      return Number(saveState.bestByMap[mapKey]) || 0;
-    }
-
-    function loadSave() {
-      try {
-        localStorage.removeItem('snake_ttcarvist_save_v1');
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed.bestByMap) {
-            saveState.bestByMap.small = Number(parsed.bestByMap.small) || 0;
-            saveState.bestByMap.normal = Number(parsed.bestByMap.normal) || 0;
-            saveState.bestByMap.large = Number(parsed.bestByMap.large) || 0;
-          }
-          saveState.unlocked = { azul: true, ...(parsed.unlocked || {}) };
-        }
-      } catch (e) {}
-    }
-
-    function persistSave() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveState));
-      } catch (e) {}
-    }
-
-    function isSkinUnlocked(skin) {
-      return isAdminActive || !skin.mission || Boolean(saveState.unlocked[skin.id]);
-    }
-
-    let toastTimeout = null;
-    function showUnlockToast(label) {
-      unlockToast.textContent = `¡Color desbloqueado: ${label}!`;
-      unlockToast.classList.add('show');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        unlockToast.classList.remove('show');
-      }, 2600);
-    }
-
-    function checkMissionProgress(mapKey, currentApples) {
-  if (isAdminActive) {
-    updateHUD();
-    return;
-  }
-
-      const applesNum = Number(currentApples) || 0;
-      const prevRecord = getMapRecord(mapKey);
-      let changed = false;
-
-      if (applesNum > prevRecord) {
-        saveState.bestByMap[mapKey] = applesNum;
-        changed = true;
-      }
-
-      SNAKE_SKINS.forEach(skin => {
-        if (!skin.mission || saveState.unlocked[skin.id]) return;
-        if (skin.mission.map === mapKey && applesNum >= skin.mission.target) {
-          saveState.unlocked[skin.id] = true;
-          changed = true;
-          showUnlockToast(skin.label);
-        }
-      });
-
-      if (changed) {
-        persistSave();
-      }
-      updateHUD();
-    }
-
-    // Código Admin 14252514 (se desactiva al cerrar o recargar la pestaña)
-    adminInput.addEventListener('input', () => {
-      if (adminInput.value.trim() === '14252514') {
-        isAdminActive = true;
-        adminBadge.classList.add('active');
-        adminInput.value = '';
-        buildColorPicker();
-        buildMissionsList();
-        updateHUD();
-        showUnlockToast('Modo Admin (Temporal)');
-      }
-    });
-
-    let selectedMapKey = 'normal';
-    let selectedSkin = SNAKE_SKINS[0];
+    const { MAP_CONFIGS, SNAKE_SKINS } = window.SnakePersonalizacion;
 
     let gridCols = MAP_CONFIGS.normal.cols;
     let gridRows = MAP_CONFIGS.normal.rows;
@@ -1000,181 +779,23 @@
     let gameState = 'MENU';
     let lastMoveTime = 0;
 
-    function buildColorPicker() {
-      colorsScroller.innerHTML = '';
-      SNAKE_SKINS.forEach((skin) => {
-        const unlocked = isSkinUnlocked(skin);
-        const chip = document.createElement('div');
-        chip.className = 'color-chip'
-          + (skin.id === selectedSkin.id ? ' selected' : '')
-          + (!unlocked ? ' locked' : '');
-        chip.dataset.skinId = skin.id;
+    function updateHUD() {
+      const selectedMapKey = window.SnakePersonalizacion.getSelectedMapKey();
+      const currentScore = Number(score) || 0;
+      const savedBest = window.SnakeMisiones.getMapRecord(selectedMapKey);
+      const isAdmin = window.SnakeMisiones.isAdminActive();
+      const displayRecord = isAdmin ? savedBest : Math.max(savedBest, currentScore);
 
-        if (!unlocked) {
-          const lock = document.createElement('span');
-          lock.className = 'lock-badge';
-          lock.textContent = '🔒';
-          chip.appendChild(lock);
-        }
-
-        const swatch = document.createElement('div');
-        swatch.className = 'swatch';
-        swatch.style.background = skin.swatch;
-        if (skin.neon) {
-          swatch.style.boxShadow = `0 0 10px ${skin.glow || '#fff'}`;
-        }
-
-        const label = document.createElement('span');
-        label.textContent = skin.label;
-
-        chip.appendChild(swatch);
-        chip.appendChild(label);
-
-        chip.addEventListener('click', () => {
-          if (!isSkinUnlocked(skin)) return;
-          selectedSkin = skin;
-          document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('selected'));
-          chip.classList.add('selected');
-        });
-
-        colorsScroller.appendChild(chip);
-      });
+      scoreEl.textContent = currentScore;
+      recordEl.textContent = displayRecord;
+      lengthEl.textContent = snake.length;
+      maxCellsEl.textContent = gridCols * gridRows;
     }
-
-    function buildMissionsList() {
-      missionsScroller.innerHTML = '';
-
-      const groups = [
-        { key: 'principales', title: 'Colores Principales' },
-        { key: 'neon', title: 'Colores Neón' },
-        { key: 'arcoiris', title: 'Arcoíris' }
-      ];
-
-      groups.forEach(group => {
-        const items = SNAKE_SKINS.filter(s => s.group === group.key && s.mission);
-        if (items.length === 0) return;
-
-        const header = document.createElement('div');
-        header.className = 'mission-group-title';
-        header.textContent = group.title;
-        missionsScroller.appendChild(header);
-
-        items.forEach(skin => {
-          const m = skin.mission;
-          const unlocked = isSkinUnlocked(skin);
-          const best = getMapRecord(m.map);
-          const current = unlocked ? m.target : Math.min(best, m.target);
-          const pct = Math.min(100, Math.round((current / m.target) * 100));
-
-          const card = document.createElement('div');
-          card.className = 'mission-card' + (unlocked ? ' completed' : '');
-
-          const swatchBox = document.createElement('div');
-          swatchBox.className = 'mission-swatch-box';
-
-          const swatch = document.createElement('div');
-          swatch.className = 'mission-swatch';
-          swatch.style.background = skin.swatch;
-          if (skin.neon) {
-            swatch.style.boxShadow = `0 0 10px ${skin.glow || '#fff'}`;
-          }
-
-          const cName = document.createElement('div');
-          cName.className = 'mission-color-name';
-          cName.textContent = skin.label;
-
-          swatchBox.appendChild(swatch);
-          swatchBox.appendChild(cName);
-
-          const info = document.createElement('div');
-          info.className = 'mission-info';
-
-          const topRow = document.createElement('div');
-          topRow.className = 'mission-top-row';
-
-          const diffEl = document.createElement('span');
-          diffEl.className = `diff-tag ${m.diffClass}`;
-          diffEl.textContent = `Dificultad: ${m.diff}`;
-
-          const countEl = document.createElement('span');
-          countEl.className = 'mission-count';
-          countEl.textContent = unlocked ? `Completada (${m.target}/${m.target})` : `${current} / ${m.target} manzanas`;
-
-          topRow.appendChild(diffEl);
-          topRow.appendChild(countEl);
-
-          const descEl = document.createElement('div');
-          descEl.className = 'mission-desc';
-          descEl.textContent = m.text;
-
-          const track = document.createElement('div');
-          track.className = 'mission-progress-track';
-
-          const fill = document.createElement('div');
-          fill.className = 'mission-progress-fill';
-          fill.style.width = `${pct}%`;
-
-          track.appendChild(fill);
-
-          info.appendChild(topRow);
-          info.appendChild(descEl);
-          info.appendChild(track);
-
-          card.appendChild(swatchBox);
-          card.appendChild(info);
-          missionsScroller.appendChild(card);
-        });
-      });
-
-      syncMissionSliderFromScroll();
-    }
-
-    colorsScroller.addEventListener('wheel', (e) => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-        colorsScroller.scrollLeft += e.deltaY;
-        syncSliderFromScroll();
-      }
-    }, { passive: false });
-
-    function syncSliderFromScroll() {
-      const maxScroll = colorsScroller.scrollWidth - colorsScroller.clientWidth;
-      colorSlider.value = maxScroll <= 0 ? 0 : (colorsScroller.scrollLeft / maxScroll) * 100;
-    }
-
-    colorsScroller.addEventListener('scroll', syncSliderFromScroll);
-    colorSlider.addEventListener('input', () => {
-      const maxScroll = colorsScroller.scrollWidth - colorsScroller.clientWidth;
-      colorsScroller.scrollLeft = (colorSlider.value / 100) * maxScroll;
-    });
-
-    function syncMissionSliderFromScroll() {
-      const maxScroll = missionsScroller.scrollHeight - missionsScroller.clientHeight;
-      missionsSlider.value = maxScroll <= 0 ? 0 : (missionsScroller.scrollTop / maxScroll) * 100;
-    }
-
-    missionsScroller.addEventListener('scroll', syncMissionSliderFromScroll);
-    missionsSlider.addEventListener('input', () => {
-      const maxScroll = missionsScroller.scrollHeight - missionsScroller.clientHeight;
-      missionsScroller.scrollTop = (missionsSlider.value / 100) * maxScroll;
-    });
-
-    // Selección de mapas en Personalización
-    mapsGrid.querySelectorAll('.map-card').forEach(card => {
-      card.addEventListener('click', () => {
-        const mapKey = card.dataset.map;
-        if (!MAP_CONFIGS[mapKey]) return;
-
-        selectedMapKey = mapKey;
-        mapsGrid.querySelectorAll('.map-card').forEach(c => c.classList.remove('selected'));
-        card.classList.add('selected');
-
-        resetBoardState();
-      });
-    });
 
     function resetBoardState() {
-      const cfg = MAP_CONFIGS[selectedMapKey];
+      const selectedMapKey = window.SnakePersonalizacion.getSelectedMapKey();
+      const cfg = MAP_CONFIGS[selectedMapKey] || MAP_CONFIGS.normal;
+
       gridCols = cfg.cols;
       gridRows = cfg.rows;
       moveInterval = cfg.speed;
@@ -1194,17 +815,6 @@
       inCrashGrace = false;
 
       updateHUD();
-    }
-
-    function updateHUD() {
-      const currentScore = Number(score) || 0;
-      const savedBest = getMapRecord(selectedMapKey);
-      const displayRecord = isAdminActive ? savedBest : Math.max(savedBest, currentScore);
-
-      scoreEl.textContent = currentScore;
-      recordEl.textContent = displayRecord;
-      lengthEl.textContent = snake.length;
-      maxCellsEl.textContent = gridCols * gridRows;
     }
 
     function hideAllOverlays() {
@@ -1230,33 +840,19 @@
     playBtn.addEventListener('click', enterReadyToPlay);
 
     customBtn.addEventListener('click', () => {
-      buildColorPicker();
       gameState = 'CUSTOM';
       hideAllOverlays();
-      customMenu.classList.add('visible');
-      syncSliderFromScroll();
+      window.SnakePersonalizacion.openPanel();
     });
 
     missionsBtn.addEventListener('click', () => {
-      buildMissionsList();
       gameState = 'MISSIONS';
       hideAllOverlays();
-      missionsMenu.classList.add('visible');
-      syncMissionSliderFromScroll();
+      window.SnakeMisiones.openPanel();
     });
 
-    backFromCustomBtn.addEventListener('click', () => {
-      gameState = 'MENU';
-      hideAllOverlays();
-      startMenu.classList.add('visible');
-    });
-
-    backFromMissionsBtn.addEventListener('click', () => {
-      gameState = 'MENU';
-      hideAllOverlays();
-      startMenu.classList.add('visible');
-    });
-
+    backFromCustomBtn.addEventListener('click', openMainMenu);
+    backFromMissionsBtn.addEventListener('click', openMainMenu);
     restartBtn.addEventListener('click', enterReadyToPlay);
     menuFromEndBtn.addEventListener('click', openMainMenu);
 
@@ -1284,7 +880,8 @@
     function endGame(victory) {
       inCrashGrace = false;
       gameState = 'GAMEOVER';
-      checkMissionProgress(selectedMapKey, score);
+      const selectedMapKey = window.SnakePersonalizacion.getSelectedMapKey();
+      window.SnakeMisiones.checkMissionProgress(selectedMapKey, score);
 
       if (victory) {
         overlayTitle.textContent = '¡Mapa Completado!';
@@ -1354,7 +951,7 @@
     }
 
     window.addEventListener('keydown', (e) => {
-      if (document.activeElement === adminInput) return;
+      if (window.SnakeMisiones.isAdminInputFocused()) return;
       if (gameState !== 'READY' && gameState !== 'PLAYING') return;
 
       const key = e.key.toLowerCase();
@@ -1373,7 +970,6 @@
     // Detección de deslizamiento táctil (Swipe) sin controles en pantalla
     let touchStartX = 0;
     let touchStartY = 0;
-    let touchConsumed = false;
     const SWIPE_THRESHOLD = 22;
 
     canvas.addEventListener('touchstart', (e) => {
@@ -1381,15 +977,14 @@
       if (e.touches.length > 0) {
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
-        touchConsumed = false;
       }
     }, { passive: true });
 
     canvas.addEventListener('touchmove', (e) => {
       if (gameState !== 'READY' && gameState !== 'PLAYING') return;
-      e.preventDefault(); // Evita que la página haga scroll mientras juegas
+      e.preventDefault();
 
-      if (touchConsumed || e.touches.length === 0) return;
+      if (e.touches.length === 0) return;
 
       const dx = e.touches[0].clientX - touchStartX;
       const dy = e.touches[0].clientY - touchStartY;
@@ -1403,7 +998,6 @@
         }
 
         handleDirectionInput(newDir);
-        // Actualiza el punto origen por si el jugador encadena otro giro sin levantar el dedo
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
       }
@@ -1440,7 +1034,8 @@
 
       if (willEat) {
         score++;
-        checkMissionProgress(selectedMapKey, score);
+        const selectedMapKey = window.SnakePersonalizacion.getSelectedMapKey();
+        window.SnakeMisiones.checkMissionProgress(selectedMapKey, score);
         prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
 
         if (snake.length === gridCols * gridRows) {
@@ -1523,6 +1118,7 @@
     }
 
     function getSegmentStyle(time, index) {
+      const selectedSkin = window.SnakePersonalizacion.getSelectedSkin() || SNAKE_SKINS[0];
       const wave = Math.sin(time * 0.007 - index * 0.55);
 
       if (selectedSkin.type === 'rainbow') {
@@ -1699,9 +1295,21 @@
     }
 
     // Inicialización
-    loadSave();
-    buildColorPicker();
-    buildMissionsList();
+    window.SnakeMisiones.init({
+      onStateChange: () => {
+        window.SnakePersonalizacion.buildColorPicker();
+        window.SnakeMisiones.buildMissionsList();
+        updateHUD();
+      },
+      onHudRefresh: updateHUD
+    });
+
+    window.SnakePersonalizacion.init({
+      onMapChange: () => {
+        resetBoardState();
+      }
+    });
+
     resetBoardState();
     requestAnimationFrame(gameLoop);
   </script>
