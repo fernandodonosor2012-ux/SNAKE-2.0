@@ -249,6 +249,3 @@
     }
   };
 })();
-```[cite: 1]
-
-Cuando lo tengas listo, me avisas y te paso el **3. `misiones.js`**.
